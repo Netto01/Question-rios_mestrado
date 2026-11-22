@@ -399,32 +399,46 @@
 
   <!-- ==================== MODAL: DETALHES E ENCAMINHAMENTO ==================== -->
   <div id="modal-detalhes" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-card">
+    <div class="modal-card" style="max-width: 720px">
       <div class="header-top">
         <h2 id="modal-detalhes-titulo" style="margin: 0; font-size: 22px">Participante P001</h2>
         <button type="button" class="btn btn-sm" onclick="fecharModal('modal-detalhes')">Fechar</button>
       </div>
-      <div id="modal-detalhes-escores" style="font-size: 15px; line-height: 1.5; background: var(--bg); padding: 14px; border-radius: 12px"></div>
-      <div>
-        <label for="modal-enc-tipo" style="display: block; font-weight: 700; margin-bottom: 6px">Encaminhamento realizado</label>
-        <select id="modal-enc-tipo" class="input-campo" onchange="document.getElementById('wrap-enc-outro').classList.toggle('oculto', this.value !== 'Outro')">
-          <option value="">Selecione...</option>
-          <option value="Não foi necessário">Não foi necessário</option>
-          <option value="UBS">UBS</option>
-          <option value="CAPS">CAPS</option>
-          <option value="CVV">CVV</option>
-          <option value="Outro">Outro</option>
-        </select>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px">
+        <button type="button" class="btn btn-sm modal-tab-btn" data-tab="resumo" onclick="mudarAbaModalDetalhes('resumo', this)" style="background: var(--primary); color: #fff; border-color: var(--primary)">Escores e Encaminhamento</button>
+        <button type="button" class="btn btn-sm modal-tab-btn" data-tab="q1" onclick="mudarAbaModalDetalhes('q1', this)">Q1 – Caracterização</button>
+        <button type="button" class="btn btn-sm modal-tab-btn" data-tab="q2" onclick="mudarAbaModalDetalhes('q2', this)">Q2 – MOS-SSS</button>
+        <button type="button" class="btn btn-sm modal-tab-btn" data-tab="q3" onclick="mudarAbaModalDetalhes('q3', this)">Q3 – SRQ-20</button>
       </div>
-      <div id="wrap-enc-outro" class="oculto">
-        <label for="modal-enc-outro" style="display: block; font-weight: 700; margin-bottom: 6px">Qual outro encaminhamento?</label>
-        <input id="modal-enc-outro" type="text" class="input-campo">
+
+      <div id="modal-tab-resumo" class="modal-tab-pane" style="display: flex; flex-direction: column; gap: 14px">
+        <div id="modal-detalhes-escores" style="font-size: 15px; line-height: 1.5; background: var(--bg); padding: 14px; border-radius: 12px"></div>
+        <div>
+          <label for="modal-enc-tipo" style="display: block; font-weight: 700; margin-bottom: 6px">Encaminhamento realizado</label>
+          <select id="modal-enc-tipo" class="input-campo" onchange="document.getElementById('wrap-enc-outro').classList.toggle('oculto', this.value !== 'Outro')">
+            <option value="">Selecione...</option>
+            <option value="Não foi necessário">Não foi necessário</option>
+            <option value="UBS">UBS</option>
+            <option value="CAPS">CAPS</option>
+            <option value="CVV">CVV</option>
+            <option value="Outro">Outro</option>
+          </select>
+        </div>
+        <div id="wrap-enc-outro" class="oculto">
+          <label for="modal-enc-outro" style="display: block; font-weight: 700; margin-bottom: 6px">Qual outro encaminhamento?</label>
+          <input id="modal-enc-outro" type="text" class="input-campo">
+        </div>
+        <div>
+          <label for="modal-obs" style="display: block; font-weight: 700; margin-bottom: 6px">Observações do pesquisador</label>
+          <textarea id="modal-obs" class="input-campo"></textarea>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="salvarDetalhesModal()">Salvar registro</button>
       </div>
-      <div>
-        <label for="modal-obs" style="display: block; font-weight: 700; margin-bottom: 6px">Observações do pesquisador</label>
-        <textarea id="modal-obs" class="input-campo"></textarea>
-      </div>
-      <button type="button" class="btn btn-primary" onclick="salvarDetalhesModal()">Salvar registro</button>
+
+      <div id="modal-tab-q1" class="modal-tab-pane oculto" style="display: flex; flex-direction: column; gap: 10px; font-size: 15px"></div>
+      <div id="modal-tab-q2" class="modal-tab-pane oculto" style="display: flex; flex-direction: column; gap: 8px; font-size: 15px"></div>
+      <div id="modal-tab-q3" class="modal-tab-pane oculto" style="display: flex; flex-direction: column; gap: 8px; font-size: 15px"></div>
     </div>
   </div>
 

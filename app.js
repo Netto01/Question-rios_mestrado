@@ -881,6 +881,7 @@ function abrirModalDetalhes(codigo) {
   const p = estadoApp.dadosPainel.find(x => x.codigo === codigo);
   if (!p) return;
   const esc = p.escores || {};
+  const resp = p.respostas || {};
   estadoApp.codigoModalAtual = codigo;
 
   document.getElementById('modal-detalhes-titulo').textContent = `Participante ${codigo}`;
@@ -897,7 +898,102 @@ function abrirModalDetalhes(codigo) {
   document.getElementById('modal-enc-outro').value = p.encaminhamento_outro || '';
   document.getElementById('wrap-enc-outro').classList.toggle('oculto', p.encaminhamento_tipo !== 'Outro');
   document.getElementById('modal-obs').value = p.observacoes_pesquisador || '';
+
+  // Preenche as 3 abas de respostas completas
+  document.getElementById('modal-tab-q1').innerHTML = renderizarRespostasQ1Modal(resp);
+  document.getElementById('modal-tab-q2').innerHTML = renderizarRespostasMosModal(resp);
+  document.getElementById('modal-tab-q3').innerHTML = renderizarRespostasSrqModal(resp);
+
+  mudarAbaModalDetalhes('resumo', document.querySelector('.modal-tab-btn[data-tab="resumo"]'));
   document.getElementById('modal-detalhes').classList.add('aberto');
+}
+
+function mudarAbaModalDetalhes(tab, btn) {
+  document.querySelectorAll('.modal-tab-pane').forEach(el => el.classList.add('oculto'));
+  document.getElementById('modal-tab-' + tab).classList.remove('oculto');
+  document.querySelectorAll('.modal-tab-btn').forEach(b => {
+    const ativo = b.dataset.tab === tab;
+    b.style.background = ativo ? 'var(--primary)' : 'var(--surface)';
+    b.style.color = ativo ? '#FFFFFF' : 'var(--text)';
+    b.style.borderColor = ativo ? 'var(--primary)' : 'var(--border-strong)';
+  });
+}
+
+function formatarValorResposta(val, opcoes) {
+  if (val === undefined || val === null || val === '') return '<span style="color:#55605F">Sem resposta</span>';
+  if (Number(val) === 99) return '<span style="color:#6B4510">Prefiro não responder (99)</span>';
+  if (opcoes) {
+    const op = opcoes.find(o => Number(o.valor) === Number(val));
+    if (op) return `${escaparHtml(op.label)} (${val})`;
+  }
+  return escaparHtml(String(val));
+}
+
+function renderizarRespostasQ1Modal(resp) {
+  const blocos = [];
+  window.CONFIG_PESQUISA.telas.forEach(function (t) {
+    if (!t.perguntas) return;
+    t.perguntas.forEach(function (q) {
+      let valorHtml = '';
+      if (q.tipo === 'multipla') {
+        if (Number(resp[q.colunaPnr]) === 99) {
+          valorHtml = '<span style="color:#6B4510">Prefiro não responder (99)</span>';
+        } else {
+          const marcadas = q.opcoes
+            .filter(op => Number(resp[op.coluna]) === 1)
+            .map(op => op.temTexto && resp[q.colunaTexto] ? `${op.label}: ${escaparHtml(resp[q.colunaTexto])}` : op.label);
+          valorHtml = marcadas.length > 0 ? marcadas.join('; ') : '<span style="color:#55605F">Sem resposta</span>';
+        }
+      } else if (q.tipo === 'grade') {
+        valorHtml = q.linhas.map(l => `<div><strong>${l.label}:</strong> ${formatarValorResposta(resp[l.coluna], q.opcoes)}</div>`).join('');
+      } else if (q.tipo === 'unica') {
+        valorHtml = formatarValorResposta(resp[q.id], q.opcoes);
+        const opOutro = q.opcoes && q.opcoes.find(o => o.temTexto && Number(resp[q.id]) === Number(o.valor));
+        if (opOutro && resp[opOutro.colunaTexto]) {
+          valorHtml += ` — <em>${escaparHtml(resp[opOutro.colunaTexto])}</em>`;
+        }
+      } else {
+        valorHtml = formatarValorResposta(resp[q.id], null);
+      }
+
+      blocos.push(`
+        <div style="background:var(--bg);padding:10px 12px;border-radius:10px;border:1px solid var(--border)">
+          <div style="font-weight:700;margin-bottom:4px">${q.texto}</div>
+          <div>${valorHtml}</div>
+        </div>
+      `);
+    });
+  });
+  return blocos.join('');
+}
+
+function renderizarRespostasMosModal(resp) {
+  const cfg = window.CONFIG_PESQUISA;
+  return cfg.mosItens.map(function (item) {
+    const val = resp['MOS_' + item.num];
+    return `
+      <div style="display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--border)">
+        <span><strong>${item.num}.</strong> ${item.texto}</span>
+        <span style="flex-shrink:0;font-weight:700">${formatarValorResposta(val, cfg.mosOpcoes)}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderizarRespostasSrqModal(resp) {
+  const cfg = window.CONFIG_PESQUISA;
+  return cfg.srqItens.map(function (item) {
+    const val = resp['SRQ_' + item.num];
+    const ehAlerta17 = item.num === 17 && Number(val) === 1;
+    const bg = ehAlerta17 ? 'var(--danger-tint)' : 'var(--bg)';
+    const border = ehAlerta17 ? 'var(--danger-border)' : 'var(--border)';
+    return `
+      <div style="display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border-radius:10px;background:${bg};border:1px solid ${border}">
+        <span><strong>${item.num}.</strong> ${item.texto}</span>
+        <span style="flex-shrink:0;font-weight:700">${formatarValorResposta(val, cfg.srqOpcoes)}</span>
+      </div>
+    `;
+  }).join('');
 }
 
 function fecharModal(id) {
