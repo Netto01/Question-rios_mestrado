@@ -1122,6 +1122,139 @@ function exportarRespostasCsv() {
   baixarCsvUtf8Bom('respostas_pesquisa_caminho_da_luz.csv', montarMatrizParticipantesReais());
 }
 
+function exportarQuestionariosSeparadosCsv() {
+  const reais = estadoApp.dadosPainel.filter(p => !p.modo_teste && p.situacao !== 'PRE_CADASTRADO');
+  if (reais.length === 0) return alert('Ainda não há participantes reais para exportar.');
+
+  const colsBase = ['codigo', 'data_aplicacao', 'forma_aplicacao', 'situacao'];
+  const colsQ1 = colsBase.concat(COLUNAS_EXPORTACAO.filter(c => c.startsWith('Q1_')));
+  const colsQ2 = colsBase.concat(COLUNAS_EXPORTACAO.filter(c => c.startsWith('MOS_')));
+  const colsQ3 = colsBase.concat(COLUNAS_EXPORTACAO.filter(c => c.startsWith('SRQ_')));
+
+  const montarPorColunas = function (listaCols) {
+    const matriz = [listaCols];
+    reais.forEach(function (p) {
+      const resp = p.respostas || {};
+      const esc = p.escores || {};
+      matriz.push(listaCols.map(c => (c in p && c !== 'respostas' && c !== 'escores') ? (p[c] ?? '') : (c in esc ? (esc[c] ?? '') : (resp[c] ?? ''))));
+    });
+    return matriz;
+  };
+
+  baixarCsvUtf8Bom('Q1_caracterizacao.csv', montarPorColunas(colsQ1));
+  setTimeout(() => baixarCsvUtf8Bom('Q2_MOS_apoio_social.csv', montarPorColunas(colsQ2)), 250);
+  setTimeout(() => baixarCsvUtf8Bom('Q3_SRQ20_saude_mental.csv', montarPorColunas(colsQ3)), 500);
+}
+
+function obterListaPerguntasERespostasParticipante(p) {
+  const resp = p.respostas || {};
+  const itens = { q1: [], q2: [], q3: [] };
+  const textoLimpo = html => html.replace(/<[^>]+>/g, '');
+
+  window.CONFIG_PESQUISA.telas.forEach(function (t) {
+    if (!t.perguntas) return;
+    t.perguntas.forEach(function (q) {
+      let rTexto = '';
+      if (q.tipo === 'multipla') {
+        if (Number(resp[q.colunaPnr]) === 99) rTexto = 'Prefiro não responder (99)';
+        else {
+          const marc = q.opcoes.filter(op => Number(resp[op.coluna]) === 1)
+            .map(op => op.temTexto && resp[q.colunaTexto] ? `${op.label}: ${resp[q.colunaTexto]}` : op.label);
+          rTexto = marc.length ? marc.join('; ') : 'Sem resposta';
+        }
+      } else if (q.tipo === 'grade') {
+        rTexto = q.linhas.map(l => `${l.label}: ${textoLimpo(formatarValorResposta(resp[l.coluna], q.opcoes))}`).join(' | ');
+      } else if (q.tipo === 'unica') {
+        rTexto = textoLimpo(formatarValorResposta(resp[q.id], q.opcoes));
+        const opOutro = q.opcoes && q.opcoes.find(o => o.temTexto && Number(resp[q.id]) === Number(o.valor));
+        if (opOutro && resp[opOutro.colunaTexto]) rTexto += ` — ${resp[opOutro.colunaTexto]}`;
+      } else {
+        rTexto = textoLimpo(formatarValorResposta(resp[q.id], null));
+      }
+      itens.q1.push({ pergunta: q.texto, resposta: rTexto });
+    });
+  });
+
+  window.CONFIG_PESQUISA.mosItens.forEach(function (i) {
+    itens.q2.push({
+      pergunta: `${i.num}. ${i.texto}`,
+      resposta: textoLimpo(formatarValorResposta(resp['MOS_' + i.num], window.CONFIG_PESQUISA.mosOpcoes))
+    });
+  });
+
+  window.CONFIG_PESQUISA.srqItens.forEach(function (i) {
+    itens.q3.push({
+      pergunta: `${i.num}. ${i.texto}`,
+      resposta: textoLimpo(formatarValorResposta(resp['SRQ_' + i.num], window.CONFIG_PESQUISA.srqOpcoes))
+    });
+  });
+
+  return itens;
+}
+
+function baixarFichaParticipanteTxt(codigo) {
+  const p = estadoApp.dadosPainel.find(x => x.codigo === codigo);
+  if (!p) return;
+  const esc = p.escores || {};
+  const itens = obterListaPerguntasERespostasParticipante(p);
+
+  const linhas = [
+    `FICHA INDIVIDUAL DO PARTICIPANTE: ${p.codigo}`,
+    `Data: ${p.data_aplicacao || '—'} | Forma: ${p.forma_aplicacao || '—'} | Situação: ${p.situacao}`,
+    `Encaminhamento: ${p.encaminhamento_tipo || '—'} ${p.encaminhamento_outro || ''}`,
+    `Observações: ${p.observacoes_pesquisador || '—'}`,
+    '',
+    '=== ESCORES ===',
+    `MOS Material: ${esc.MOS_material_escore ?? '—'} (${esc.MOS_material_class || '—'})`,
+    `MOS Afetivo: ${esc.MOS_afetivo_escore ?? '—'} (${esc.MOS_afetivo_class || '—'})`,
+    `MOS Emocional/Info: ${esc.MOS_emocional_info_escore ?? '—'} (${esc.MOS_emocional_info_class || '—'})`,
+    `MOS Interação: ${esc.MOS_interacao_escore ?? '—'} (${esc.MOS_interacao_class || '—'})`,
+    `MOS Geral (0-100): ${esc.MOS_geral_escore ?? '—'}`,
+    `SRQ-20 Total: ${esc.SRQ_escore_total ?? '—'} | Positivo: ${esc.SRQ_rastreamento_positivo || '—'} | Item 17: ${esc.SRQ_item17_alerta || '—'}`,
+    '',
+    '=== QUESTIONÁRIO 1 – CARACTERIZAÇÃO ===',
+    ...itens.q1.map(x => `- ${x.pergunta}\n  Resposta: ${x.resposta}`),
+    '',
+    '=== QUESTIONÁRIO 2 – MOS-SSS ===',
+    ...itens.q2.map(x => `- ${x.pergunta}\n  Resposta: ${x.resposta}`),
+    '',
+    '=== QUESTIONÁRIO 3 – SRQ-20 ===',
+    ...itens.q3.map(x => `- ${x.pergunta}\n  Resposta: ${x.resposta}`)
+  ];
+
+  baixarArquivo('\uFEFF' + linhas.join('\r\n'), `${p.codigo}_ficha_respostas.txt`, 'text/plain;charset=utf-8');
+}
+
+function baixarFichaParticipanteHtml(codigo) {
+  const p = estadoApp.dadosPainel.find(x => x.codigo === codigo);
+  if (!p) return;
+  const esc = p.escores || {};
+  const itens = obterListaPerguntasERespostasParticipante(p);
+
+  const renderSecao = (titulo, arr) => `<h2>${titulo}</h2>` + arr.map(x =>
+    `<div class="item"><div class="p">${escaparHtml(x.pergunta)}</div><div class="r">${escaparHtml(x.resposta)}</div></div>`
+  ).join('');
+
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Ficha ${escaparHtml(p.codigo)}</title>
+  <style>body{font-family:Arial,sans-serif;max-width:820px;margin:24px auto;padding:0 16px;color:#1F2A2E;line-height:1.45}
+  h1{margin-bottom:4px}h2{color:#1F5F5B;border-bottom:2px solid #E4EFEC;padding-bottom:4px;margin-top:24px}
+  .meta,.escores{background:#F7F5F0;padding:12px 16px;border-radius:10px;margin:12px 0}
+  .item{padding:8px 12px;border:1px solid #E3DED2;border-radius:8px;margin-bottom:8px}
+  .p{font-weight:bold;margin-bottom:4px}.r{color:#164744}</style></head><body>
+  <h1>Ficha Individual – Participante ${escaparHtml(p.codigo)}</h1>
+  <div class="meta"><strong>Data:</strong> ${escaparHtml(p.data_aplicacao || '—')} | <strong>Forma:</strong> ${escaparHtml(p.forma_aplicacao || '—')} | <strong>Situação:</strong> ${escaparHtml(p.situacao)}<br>
+  <strong>Encaminhamento:</strong> ${escaparHtml(p.encaminhamento_tipo || '—')} ${escaparHtml(p.encaminhamento_outro || '')}<br>
+  <strong>Observações:</strong> ${escaparHtml(p.observacoes_pesquisador || '—')}</div>
+  <div class="escores"><strong>MOS Geral:</strong> ${esc.MOS_geral_escore ?? '—'} | <strong>Material:</strong> ${esc.MOS_material_escore ?? '—'} (${esc.MOS_material_class || '—'}) | <strong>Afetivo:</strong> ${esc.MOS_afetivo_escore ?? '—'} (${esc.MOS_afetivo_class || '—'}) | <strong>Emocional/Info:</strong> ${esc.MOS_emocional_info_escore ?? '—'} (${esc.MOS_emocional_info_class || '—'}) | <strong>Interação:</strong> ${esc.MOS_interacao_escore ?? '—'} (${esc.MOS_interacao_class || '—'})<br>
+  <strong>SRQ-20 Total:</strong> ${esc.SRQ_escore_total ?? '—'} | <strong>Positivo:</strong> ${esc.SRQ_rastreamento_positivo || '—'} | <strong>Item 17:</strong> ${esc.SRQ_item17_alerta || '—'}</div>
+  ${renderSecao('Questionário 1 – Caracterização', itens.q1)}
+  ${renderSecao('Questionário 2 – MOS-SSS', itens.q2)}
+  ${renderSecao('Questionário 3 – SRQ-20', itens.q3)}
+  </body></html>`;
+
+  baixarArquivo(html, `${p.codigo}_ficha_respostas.html`, 'text/html;charset=utf-8');
+}
+
 async function exportarTcleCsv() {
   const sb = garantirSupabase();
   const { data, error } = await sb.from('tcle_registros').select('*').eq('modo_teste', false).order('id', { ascending: true });
