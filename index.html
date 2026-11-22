@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pesquisa Caminho da Luz – UFT</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1F5F5B">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- ==================== 1. TELA INICIAL ==================== -->
+  <section class="tela ativa" id="tela-inicio">
+    <div class="app-shell padded">
+      <div class="header-top">
+        <span style="font-size: 14px; font-weight: 700; color: #55605F; letter-spacing: 0.04em">UFT · PPG DESENVOLVIMENTO REGIONAL</span>
+        <span id="badge-modo-teste-inicio" class="pill-status pill-warn oculto">MODO DE TESTE</span>
+      </div>
+
+      <div class="hero-card">
+        <svg aria-hidden="true" viewBox="0 0 342 200" preserveAspectRatio="none">
+          <circle cx="250" cy="70" r="34" fill="#F2B95A"></circle>
+          <circle cx="250" cy="70" r="54" fill="none" stroke="#F2B95A" stroke-opacity="0.35" stroke-width="2"></circle>
+          <circle cx="250" cy="70" r="78" fill="none" stroke="#F2B95A" stroke-opacity="0.18" stroke-width="2"></circle>
+          <path d="M0 200 L0 150 Q90 120 170 150 T342 140 L342 200 Z" fill="#174A47"></path>
+          <path d="M120 200 C150 170 200 140 250 104" fill="none" stroke="#F7F5F0" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"></path>
+        </svg>
+        <span>Centro Espírita Caminho da Luz · Taquari, Palmas – TO</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h1 style="margin: 0; font-size: 28px; line-height: 1.18">Território e sofrimento social</h1>
+        <p style="margin: 0; font-size: 17px; line-height: 1.45; color: #3D4847">
+          Suporte social e saúde mental de frequentadores do Centro Espírita Caminho da Luz, região do Taquari, Palmas – TO.
+        </p>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 12px; font-size: 17px">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F5F5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+          Cerca de 20 a 30 minutos
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; font-size: 17px">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F5F5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
+          Seu nome não aparece: só um código
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; font-size: 17px">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F5F5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+          Você pode pausar ou parar quando quiser
+        </div>
+      </div>
+
+      <div id="aviso-fila-offline" class="aviso-ambar oculto">
+        <span id="texto-fila-offline">Há respostas aguardando conexão para sincronizar.</span>
+        <button type="button" class="btn btn-sm" onclick="sincronizarFilaPendente(true)">Sincronizar agora</button>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px; margin-top: auto">
+        <button type="button" class="btn btn-primary" onclick="iniciarNovaAplicacao()">Iniciar nova aplicação</button>
+        <button type="button" class="btn btn-secondary" onclick="mostrarTela('tela-retomar')">Continuar aplicação</button>
+        <div style="display: flex; justify-content: space-between; padding-top: 6px; font-size: 15px">
+          <a href="#" onclick="event.preventDefault(); alert('Para retirar seus dados, informe o seu código ao pesquisador Arlindo Gonçalves ((63) 98115-8670) ou acesse a Área do Pesquisador.');">Como retirar meus dados</a>
+          <a href="#" onclick="event.preventDefault(); abrirLoginPainel();">Área do pesquisador</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. RETOMAR POR CÓDIGO ==================== -->
+  <section class="tela" id="tela-retomar">
+    <div class="app-shell padded">
+      <div class="header-top">
+        <span style="font-size: 15px; font-weight: 700; color: #55605F">Retomar aplicação</span>
+        <button type="button" class="btn btn-sm" onclick="mostrarTela('tela-inicio')">Voltar</button>
+      </div>
+      <h1 style="margin: 0; font-size: 26px">Digite o seu código</h1>
+      <p style="margin: 0; font-size: 17px; color: #3D4847">
+        Informe o código que você recebeu no início (por exemplo: <strong>P001</strong>) para continuar de onde parou.
+      </p>
+      <input id="input-codigo-retomar" type="text" class="input-campo" placeholder="Ex.: P001" style="text-transform: uppercase; font-size: 24px; font-weight: 700; text-align: center; letter-spacing: 0.08em">
+      <div id="erro-retomar" class="aviso-alerta oculto"></div>
+      <button type="button" class="btn btn-primary" onclick="retomarPorCodigo()">Continuar de onde parei</button>
+    </div>
+  </section>
+
+  <!-- ==================== 3. TCLE ==================== -->
+  <section class="tela" id="tela-tcle">
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="header-top">
+          <span class="header-title">Etapa 1 de 4 · TCLE</span>
+          <button type="button" class="btn btn-sm" onclick="interromperSemSalvar()">Cancelar</button>
+        </div>
+        <div class="progress-grid">
+          <div class="progress-step"><div class="progress-bar"><div class="progress-bar-fill" style="width: 100%"></div></div><span class="progress-label atual">TCLE</span></div>
+          <div class="progress-step"><div class="progress-bar"><div class="progress-bar-fill" style="width: 0%"></div></div><span class="progress-label">Perfil</span></div>
+          <div class="progress-step"><div class="progress-bar"><div class="progress-bar-fill" style="width: 0%"></div></div><span class="progress-label">Apoio social</span></div>
+          <div class="progress-step"><div class="progress-bar"><div class="progress-bar-fill" style="width: 0%"></div></div><span class="progress-label">Como se sente</span></div>
+        </div>
+      </header>
+
+      <div class="pergunta-body">
+        <h1 style="margin: 0; font-size: 23px; line-height: 1.2">Termo de Consentimento Livre e Esclarecido</h1>
+        <div class="aviso-ambar" style="padding: 12px 14px; font-size: 15px">
+          <span><strong>Aplicação assistida:</strong> Leia o termo abaixo em voz alta para o(a) participante e tire todas as dúvidas antes do aceite digital.</span>
+        </div>
+        <div id="tcle-conteudo" class="tcle-box"></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+          <button type="button" class="btn btn-sm" onclick="imprimirTcle()">Salvar cópia do TCLE (PDF)</button>
+        </div>
+      </div>
+
+      <div class="app-footer" style="background: var(--bg)">
+        <label class="opcao-card" style="min-height: 48px; padding: 10px 14px; background: var(--surface-alt); border: none; font-size: 15px">
+          <span style="display: flex; align-items: center; gap: 10px">
+            <input id="chk-leitura-assistida" type="checkbox" style="width: 22px; height: 22px">
+            <span><strong>Pesquisador:</strong> TCLE lido em voz alta e dúvidas esclarecidas</span>
+          </span>
+        </label>
+        <button id="btn-aceitar-tcle" type="button" class="btn btn-primary" onclick="aceitarTcle()">O(a) participante aceitou participar</button>
+        <button type="button" class="btn btn-outline" onclick="recusarTcle()">Não aceitou participar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. RECUSA DO TCLE ==================== -->
+  <section class="tela" id="tela-recusa">
+    <div class="app-shell padded" style="justify-content: center; text-align: center">
+      <h1 style="margin: 0; font-size: 28px">Obrigado pelo seu tempo!</h1>
+      <p style="margin: 0; font-size: 18px; line-height: 1.5; color: #3D4847">
+        Sua decisão foi respeitada e <strong>nenhuma informação foi registrada</strong>. Você pode fechar esta tela ou voltar ao início quando desejar.
+      </p>
+      <button type="button" class="btn btn-primary" onclick="mostrarTela('tela-inicio')">Voltar ao início</button>
+    </div>
+  </section>
+
+  <!-- ==================== 5. CÓDIGO + DADOS DA APLICAÇÃO ==================== -->
+  <section class="tela" id="tela-codigo">
+    <div class="app-shell padded">
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; color: #1F5F5B">
+        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1F5F5B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg>
+        Consentimento registrado
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h1 style="margin: 0; font-size: 28px">Este é o seu código</h1>
+        <p style="margin: 0; font-size: 17px; color: #3D4847">Suas respostas serão guardadas só com este código, sem o seu nome.</p>
+      </div>
+
+      <div class="codigo-card">
+        <span style="font-size: 14px; font-weight: 700; letter-spacing: 0.08em; color: #55605F">CÓDIGO DO PARTICIPANTE</span>
+        <span id="codigo-destaque" class="codigo-valor">P001</span>
+        <button type="button" class="btn btn-sm" style="background: #E4EFEC; border: none; color: #164744" onclick="copiarCodigoAtual()">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#164744" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg>
+          <span id="label-copiar-codigo">Copiar código</span>
+        </button>
+      </div>
+
+      <div class="aviso-ambar">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8A5A12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5"></path><path d="M12 16.5v.5"></path></svg>
+        <span>Guarde este código. Com ele você pode retomar a aplicação ou pedir a retirada dos seus dados.</span>
+      </div>
+
+      <fieldset style="margin: 0; border: none; padding: 14px; border-radius: 14px; background: var(--surface-alt); display: flex; flex-direction: column; gap: 12px">
+        <legend style="padding: 0; font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px">Dados da aplicação (pesquisador)</legend>
+        <div>
+          <label for="input-data-aplicacao" style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 4px">Data e hora da aplicação</label>
+          <input id="input-data-aplicacao" type="text" class="input-campo" style="min-height: 44px; font-size: 16px">
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <label class="opcao-card" style="min-height: 48px; justify-content: center; font-size: 15px; font-weight: 700; padding: 8px">
+            <span style="display: flex; align-items: center; gap: 8px">
+              <input type="radio" name="forma_aplicacao" value="Autopreenchimento" style="width: 20px; height: 20px"> Autopreenchimento
+            </span>
+          </label>
+          <label class="opcao-card" style="min-height: 48px; justify-content: center; font-size: 15px; font-weight: 700; padding: 8px">
+            <span style="display: flex; align-items: center; gap: 8px">
+              <input type="radio" name="forma_aplicacao" value="Lido pelo pesquisador" checked style="width: 20px; height: 20px"> Lido pelo pesquisador
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <button type="button" class="btn btn-primary" style="margin-top: auto" onclick="iniciarQuestionarios()">Começar o primeiro questionário</button>
+    </div>
+  </section>
+
+  <!-- ==================== 6. QUESTIONÁRIO DINÂMICO ==================== -->
+  <section class="tela" id="tela-questionario">
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="header-top">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+            <span id="q-header-codigo-etapa" class="header-title">P001 · Etapa 2 de 4</span>
+            <span id="q-sync-pill" class="sync-pill">Salvo</span>
+          </div>
+          <button type="button" class="btn btn-sm" onclick="interromperAplicacao()">Interromper aplicação</button>
+        </div>
+        <div class="progress-grid">
+          <div class="progress-step"><div class="progress-bar"><div id="prog-tcle" class="progress-bar-fill" style="width: 100%"></div></div><span id="lbl-tcle" class="progress-label">TCLE</span></div>
+          <div class="progress-step"><div class="progress-bar"><div id="prog-q1" class="progress-bar-fill" style="width: 0%"></div></div><span id="lbl-q1" class="progress-label">Perfil</span></div>
+          <div class="progress-step"><div class="progress-bar"><div id="prog-q2" class="progress-bar-fill" style="width: 0%"></div></div><span id="lbl-q2" class="progress-label">Apoio social</span></div>
+          <div class="progress-step"><div class="progress-bar"><div id="prog-q3" class="progress-bar-fill" style="width: 0%"></div></div><span id="lbl-q3" class="progress-label">Como se sente</span></div>
+        </div>
+      </header>
+
+      <div id="q-corpo" class="pergunta-body"></div>
+
+      <div class="app-footer">
+        <div class="footer-nav">
+          <button id="btn-voltar" type="button" class="btn btn-outline" onclick="voltarPasso()">Voltar</button>
+          <button id="btn-proximo" type="button" class="btn btn-primary" onclick="avancarPasso()">Próximo</button>
+        </div>
+        <button id="btn-pnr" type="button" class="link-pnr" onclick="marcarPrefiroNaoResponder()">Prefiro não responder esta pergunta</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 7. TELA FINAL + APOIO ==================== -->
+  <section class="tela" id="tela-final">
+    <div class="app-shell padded">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+        <svg aria-hidden="true" width="72" height="72" viewBox="0 0 72 72">
+          <circle cx="36" cy="36" r="34" fill="#F2B95A" fill-opacity="0.25"></circle>
+          <circle cx="36" cy="36" r="24" fill="#F2B95A"></circle>
+          <path d="M26 37l7 7 14-15" fill="none" stroke="#1F2A2E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <h1 style="margin: 0; font-size: 28px; line-height: 1.2">Muito obrigado pela sua participação!</h1>
+        <p style="margin: 0; font-size: 18px; color: #3D4847">
+          Seu código é: <strong id="final-codigo" style="color: #1F2A2E; font-size: 22px; letter-spacing: 0.05em">P001</strong>.
+          Guarde-o caso queira pedir a retirada das suas respostas.
+        </p>
+      </div>
+
+      <div style="background: #FFFFFF; border: 1px solid #E3DED2; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+        <p style="margin: 0; font-size: 17px; line-height: 1.45; color: #2B3534">
+          Se você sentir necessidade de conversar sobre algo que surgiu durante as perguntas, o pesquisador está à disposição. Em caso de sofrimento emocional, você também pode procurar a UBS do seu bairro, o CAPS de Palmas ou ligar gratuitamente para o Centro de Valorização da Vida (CVV), no número 188, a qualquer hora.
+        </p>
+
+        <a href="tel:188" class="btn btn-primary" style="min-height: 64px; justify-content: flex-start; padding: 0 16px">
+          <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg>
+          <span style="display: flex; flex-direction: column; text-align: left"><strong style="font-size: 19px">Ligar para o CVV · 188</strong><span style="font-size: 14px; font-weight: 400">Gratuito, 24 horas por dia</span></span>
+        </a>
+
+        <div style="display: flex; gap: 14px; align-items: flex-start">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F5F5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 21V9l8-5 8 5v12"></path><path d="M10 21v-6h4v6"></path></svg>
+          <span style="font-size: 16px; line-height: 1.4"><strong>UBS do seu bairro</strong><br>Atendimento em saúde, incluindo saúde emocional</span>
+        </div>
+        <div style="display: flex; gap: 14px; align-items: flex-start">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F5F5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"></path></svg>
+          <span style="font-size: 16px; line-height: 1.4"><strong>CAPS de Palmas</strong><br>Cuidado especializado em saúde mental</span>
+        </div>
+      </div>
+
+      <div style="font-size: 15px; line-height: 1.5; color: #3D4847; padding: 0 4px">
+        <strong style="color: #1F2A2E">Contato do pesquisador:</strong> Arlindo Gonçalves de Araújo Neto<br>
+        (63) 98115-8670 · arlindo.goncalves@mail.uft.edu.br
+      </div>
+
+      <button type="button" class="btn btn-secondary" style="margin-top: auto" onclick="encerrarSessaoParticipante()">Encerrar e voltar ao início</button>
+    </div>
+  </section>
+
+  <!-- ==================== 8. LOGIN DO PAINEL ==================== -->
+  <section class="tela" id="tela-painel-login">
+    <div class="app-shell padded" style="justify-content: center">
+      <div class="header-top">
+        <span style="font-size: 14px; font-weight: 700; color: #55605F">ÁREA PROTEGIDA</span>
+        <button type="button" class="btn btn-sm" onclick="mostrarTela('tela-inicio')">Voltar</button>
+      </div>
+      <h1 style="margin: 0; font-size: 28px">Painel do pesquisador</h1>
+      <p style="margin: 0; font-size: 17px; color: #3D4847">Entre com o e-mail e a senha do pesquisador cadastrados no Supabase Auth.</p>
+
+      <input id="input-email-painel" type="email" class="input-campo" placeholder="E-mail do pesquisador">
+      <input id="input-senha-painel" type="password" class="input-campo" placeholder="Senha">
+      <div id="erro-login-painel" class="aviso-alerta oculto"></div>
+
+      <button type="button" class="btn btn-primary" onclick="submeterLoginPainel()">Entrar no painel</button>
+    </div>
+  </section>
+
+  <!-- ==================== 9. PAINEL DO PESQUISADOR ==================== -->
+  <section class="tela" id="tela-painel">
+    <div class="painel-layout">
+      <nav aria-label="Menu do painel" class="painel-nav">
+        <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 8px">
+          <strong style="font-size: 18px">Caminho da Luz</strong>
+          <span style="font-size: 14px; color: #C9D2D0">Painel do pesquisador</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <button type="button" class="painel-nav-link ativo" onclick="mudarAbaPainel('participantes', this)">Participantes</button>
+          <button type="button" class="painel-nav-link" onclick="mudarAbaPainel('codigos', this)">Pré-cadastrar códigos</button>
+          <button type="button" class="painel-nav-link" onclick="mudarAbaPainel('retiradas', this)">Retirada de dados</button>
+          <button type="button" class="painel-nav-link" onclick="mudarAbaPainel('configuracoes', this)">Configurações</button>
+          <button type="button" class="painel-nav-link" onclick="sairDoPainel()">Sair e voltar ao início</button>
+        </div>
+
+        <label class="nav-test-toggle" style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 10px; background: #2A3638; font-size: 15px; color: #E3E8E7">
+          <input id="chk-modo-teste" type="checkbox" style="width: 20px; height: 20px; accent-color: #F2B95A" onchange="alternarModoTeste()">
+          Modo de teste
+        </label>
+      </nav>
+
+      <main class="painel-main">
+        <div id="painel-aba-participantes" style="display: flex; flex-direction: column; gap: 20px">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+            <div>
+              <h1 style="margin: 0; font-size: 30px">Participantes</h1>
+              <span style="font-size: 15px; color: #55605F">Meta da pesquisa: 15 participantes · registros de teste ficam fora das exportações</span>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px">
+              <button type="button" class="btn btn-sm" onclick="exportarCodebookCsv()">Codebook (CSV)</button>
+              <button type="button" class="btn btn-sm" onclick="exportarTcleCsv()">Aceites do TCLE (CSV)</button>
+              <button type="button" class="btn btn-sm" onclick="exportarRespostasCsv()">Respostas (CSV UTF-8)</button>
+              <button type="button" class="btn btn-primary" style="min-height: 44px; font-size: 15px" onclick="exportarRespostasExcel()">Exportar Excel (.xls)</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span style="font-size: 14px; color: #55605F">Válidos (não teste)</span>
+              <span id="kpi-total" style="font-size: 32px; font-weight: 700">0 <span style="font-size: 16px; color: #55605F">de 15</span></span>
+            </div>
+            <div class="kpi-card">
+              <span style="font-size: 14px; color: #55605F">Concluídos (Q1–Q3)</span>
+              <span id="kpi-concluidos" style="font-size: 32px; font-weight: 700">0</span>
+            </div>
+            <div class="kpi-card">
+              <span style="font-size: 14px; color: #55605F">Em andamento</span>
+              <span id="kpi-andamento" style="font-size: 32px; font-weight: 700">0</span>
+            </div>
+            <div class="kpi-card">
+              <span style="font-size: 14px; color: #55605F">Interrompidos / Retirados</span>
+              <span id="kpi-interrompidos" style="font-size: 32px; font-weight: 700">0</span>
+            </div>
+          </div>
+
+          <div id="banner-alerta-item17" class="aviso-alerta oculto"></div>
+
+          <div class="tabela-wrap">
+            <table class="tabela-painel">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Data</th>
+                  <th>Forma</th>
+                  <th>Situação</th>
+                  <th>MOS geral</th>
+                  <th>SRQ-20</th>
+                  <th>Item 17</th>
+                  <th>Encaminhamento</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-participantes"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="painel-aba-codigos" class="oculto" style="display: flex; flex-direction: column; gap: 16px; max-width: 520px">
+          <h1 style="margin: 0; font-size: 28px">Pré-cadastrar códigos</h1>
+          <p style="margin: 0; font-size: 16px; color: #3D4847">Gere códigos em sequência antes da ida ao campo para organizar suas pastas físicas do TCLE.</p>
+          <input id="input-qtd-codigos" type="number" min="1" max="30" value="5" class="input-campo">
+          <button type="button" class="btn btn-primary" onclick="gerarCodigosPainel()">Gerar códigos</button>
+          <div id="resultado-codigos-gerados" class="aviso-ambar oculto"></div>
+        </div>
+
+        <div id="painel-aba-retiradas" class="oculto" style="display: flex; flex-direction: column; gap: 16px; max-width: 520px">
+          <h1 style="margin: 0; font-size: 28px">Retirada de consentimento</h1>
+          <p style="margin: 0; font-size: 16px; color: #3D4847">Informe o código do participante que solicitou a retirada. Todas as respostas serão excluídas permanentemente, mantendo apenas o código e a data da retirada.</p>
+          <input id="input-codigo-retirar" type="text" class="input-campo" placeholder="Ex.: P001" style="text-transform: uppercase">
+          <button type="button" class="btn btn-danger" onclick="confirmarRetiradaConsentimento()">Excluir respostas e registrar retirada</button>
+          <div id="resultado-retirada" class="aviso-ambar oculto"></div>
+        </div>
+
+        <div id="painel-aba-configuracoes" class="oculto" style="display: flex; flex-direction: column; gap: 16px; max-width: 520px">
+          <h1 style="margin: 0; font-size: 28px">Configurações de cálculo</h1>
+          <div>
+            <label for="cfg-srq-corte" style="display: block; font-weight: 700; margin-bottom: 6px">Ponto de corte do SRQ-20 (padrão: 8)</label>
+            <input id="cfg-srq-corte" type="number" min="1" max="20" value="8" class="input-campo">
+          </div>
+          <div>
+            <label for="cfg-mos-regra" style="display: block; font-weight: 700; margin-bottom: 6px">Regra de dados faltantes no MOS-SSS</label>
+            <select id="cfg-mos-regra" class="input-campo">
+              <option value="incompleto">Deixar em branco e marcar "Incompleto" (padrão)</option>
+              <option value="media_dimensao">Imputar pela média dos itens respondidos da dimensão</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="salvarConfiguracoesPainel()">Salvar e recalcular escores</button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ==================== MODAL: DETALHES E ENCAMINHAMENTO ==================== -->
+  <div id="modal-detalhes" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="header-top">
+        <h2 id="modal-detalhes-titulo" style="margin: 0; font-size: 22px">Participante P001</h2>
+        <button type="button" class="btn btn-sm" onclick="fecharModal('modal-detalhes')">Fechar</button>
+      </div>
+      <div id="modal-detalhes-escores" style="font-size: 15px; line-height: 1.5; background: var(--bg); padding: 14px; border-radius: 12px"></div>
+      <div>
+        <label for="modal-enc-tipo" style="display: block; font-weight: 700; margin-bottom: 6px">Encaminhamento realizado</label>
+        <select id="modal-enc-tipo" class="input-campo" onchange="document.getElementById('wrap-enc-outro').classList.toggle('oculto', this.value !== 'Outro')">
+          <option value="">Selecione...</option>
+          <option value="Não foi necessário">Não foi necessário</option>
+          <option value="UBS">UBS</option>
+          <option value="CAPS">CAPS</option>
+          <option value="CVV">CVV</option>
+          <option value="Outro">Outro</option>
+        </select>
+      </div>
+      <div id="wrap-enc-outro" class="oculto">
+        <label for="modal-enc-outro" style="display: block; font-weight: 700; margin-bottom: 6px">Qual outro encaminhamento?</label>
+        <input id="modal-enc-outro" type="text" class="input-campo">
+      </div>
+      <div>
+        <label for="modal-obs" style="display: block; font-weight: 700; margin-bottom: 6px">Observações do pesquisador</label>
+        <textarea id="modal-obs" class="input-campo"></textarea>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="salvarDetalhesModal()">Salvar registro</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ALERTA DISCRETO ITEM 17 ==================== -->
+  <div id="modal-alerta-17" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="aviso-alerta">
+        <strong>Atenção (Pesquisador): item 17 positivo.</strong>
+        <span>Realizar acolhimento e avaliar encaminhamento (UBS / CAPS / CVV 188).</span>
+      </div>
+      <p style="margin: 0; font-size: 15px; color: #3D4847">
+        Este aviso é exibido apenas ao encerrar a sessão e já foi sinalizado no Painel do Pesquisador.
+      </p>
+      <button type="button" class="btn btn-primary" onclick="confirmarSaidaPosAlerta17()">Ciente, voltar ao início</button>
+    </div>
+  </div>
+
+  <script src="supabase_config.js"></script>
+  <script src="config_questionarios.js"></script>
+  <script src="scoring.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
