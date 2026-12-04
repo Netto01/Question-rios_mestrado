@@ -318,7 +318,8 @@
               <button type="button" class="btn btn-sm" onclick="exportarTcleCsv()">Aceites do TCLE (CSV)</button>
               <button type="button" class="btn btn-sm" onclick="exportarQuestionariosSeparadosCsv()">Q1, Q2 e Q3 separados (CSV)</button>
               <button type="button" class="btn btn-sm" onclick="exportarRespostasCsv()">Tudo junto (CSV UTF-8)</button>
-              <button type="button" class="btn btn-primary" style="min-height: 44px; font-size: 15px" onclick="exportarRespostasExcel()">Exportar Excel (.xls)</button>
+              <button type="button" class="btn btn-sm" onclick="exportarRespostasExcel()">Exportar Excel (.xls)</button>
+              <button type="button" class="btn btn-primary" style="min-height: 44px; font-size: 15px" onclick="exportarTodasFolhasAplicacao()">Folhas de aplicação (PDF)</button>
             </div>
           </div>
 
@@ -404,6 +405,7 @@
       <div class="header-top" style="flex-wrap: wrap">
         <h2 id="modal-detalhes-titulo" style="margin: 0; font-size: 22px">Participante P001</h2>
         <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button type="button" class="btn btn-sm" onclick="exportarFolhaIndividual(estadoApp.codigoModalAtual)">Folha de aplicação (PDF)</button>
           <button type="button" class="btn btn-sm" onclick="baixarFichaParticipanteTxt(estadoApp.codigoModalAtual)">Baixar ficha (.txt)</button>
           <button type="button" class="btn btn-sm" onclick="baixarFichaParticipanteHtml(estadoApp.codigoModalAtual)">Baixar ficha (.html)</button>
           <button type="button" class="btn btn-sm" onclick="fecharModal('modal-detalhes')">Fechar</button>

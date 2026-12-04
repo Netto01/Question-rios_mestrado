@@ -1322,6 +1322,200 @@ function baixarArquivo(conteudo, nome, mime) {
   URL.revokeObjectURL(url);
 }
 
+// ============================================================================
+// FOLHAS DE APLICAÇÃO COMPLETAS (FORMULÁRIO COM [X] PARA IMPRIMIR / PDF)
+// ============================================================================
+
+function marcarBox(condicao) {
+  return condicao ? '<span class="box marcada">X</span>' : '<span class="box">&nbsp;</span>';
+}
+
+function gerarHtmlFolhaParticipante(p) {
+  const cfg = window.CONFIG_PESQUISA;
+  const resp = p.respostas || {};
+  const esc = p.escores || {};
+
+  // Q1 em formato formulário completo com todas as opções
+  let q1Html = '';
+  cfg.telas.forEach(function (t) {
+    if (!t.perguntas) return;
+    t.perguntas.forEach(function (q) {
+      let corpo = '';
+      if (q.tipo === 'numero') {
+        const ehPnr = Number(resp[q.id]) === 99;
+        const val = !ehPnr && resp[q.id] !== undefined && resp[q.id] !== '' ? resp[q.id] : '____';
+        corpo = `<div><strong>${escaparHtml(String(val))}</strong> ${q.sufixo || ''} &nbsp;&nbsp; ${marcarBox(ehPnr)} Prefiro não responder</div>`;
+      } else if (q.tipo === 'unica') {
+        const atual = resp[q.id];
+        const opcoesHtml = q.opcoes.map(function (op) {
+          const marcada = atual !== undefined && Number(atual) === Number(op.valor);
+          const extra = (op.temTexto && marcada && resp[op.colunaTexto]) ? `: <u>${escaparHtml(resp[op.colunaTexto])}</u>` : (op.temTexto ? ': ________' : '');
+          return `<span class="opt">${marcarBox(marcada)} ${escaparHtml(op.label)}${extra}</span>`;
+        }).join('');
+        const pnrMarcado = Number(atual) === 99 && !q.opcoes.some(o => Number(o.valor) === 99);
+        corpo = `<div class="opts">${opcoesHtml}${q.permitirPnr !== false ? `<span class="opt">${marcarBox(pnrMarcado)} Prefiro não responder</span>` : ''}</div>`;
+      } else if (q.tipo === 'multipla') {
+        const ehPnr = Number(resp[q.colunaPnr]) === 99;
+        const opcoesHtml = q.opcoes.map(function (op) {
+          const marcada = !ehPnr && Number(resp[op.coluna]) === 1;
+          const extra = (op.temTexto && marcada && resp[q.colunaTexto]) ? `: <u>${escaparHtml(resp[q.colunaTexto])}</u>` : (op.temTexto ? ': ________' : '');
+          return `<span class="opt">${marcarBox(marcada)} ${escaparHtml(op.label)}${extra}</span>`;
+        }).join('');
+        corpo = `<div class="opts">${opcoesHtml}<span class="opt">${marcarBox(ehPnr)} Prefiro não responder</span></div>`;
+      } else if (q.tipo === 'grade') {
+        corpo = `<table class="tbl"><thead><tr><th>Serviço (últimos 12 meses)</th>${q.opcoes.map(o => `<th>${escaparHtml(o.label)}</th>`).join('')}<th>PNR</th></tr></thead><tbody>` +
+          q.linhas.map(function (l) {
+            const v = resp[l.coluna];
+            return `<tr><td>${escaparHtml(l.label)}</td>${q.opcoes.map(o => `<td class="c">${marcarBox(v !== undefined && Number(v) === Number(o.valor))}</td>`).join('')}<td class="c">${marcarBox(Number(v) === 99)}</td></tr>`;
+          }).join('') + `</tbody></table>`;
+      } else if (q.tipo === 'texto_longo') {
+        const ehPnr = Number(resp[q.id]) === 99;
+        const txt = !ehPnr && resp[q.id] ? escaparHtml(resp[q.id]) : '________________________________________________';
+        corpo = `<div class="txt-livre">${txt}</div><div>${marcarBox(ehPnr)} Prefiro não responder</div>`;
+      }
+
+      q1Html += `<div class="q-item"><div class="q-tit">${escaparHtml(q.texto)}</div>${corpo}</div>`;
+    });
+  });
+
+  // Q2 - MOS-SSS
+  const mosHtml = `<table class="tbl"><thead><tr><th>Item ("Se você precisar, com que frequência conta com alguém...")</th>${cfg.mosOpcoes.map(o => `<th>${o.label} (${o.valor})</th>`).join('')}<th>PNR</th></tr></thead><tbody>` +
+    cfg.mosItens.map(function (item) {
+      const v = resp['MOS_' + item.num];
+      return `<tr><td><strong>${item.num}.</strong> ${escaparHtml(item.texto)}</td>${cfg.mosOpcoes.map(o => `<td class="c">${marcarBox(v !== undefined && Number(v) === Number(o.valor))}</td>`).join('')}<td class="c">${marcarBox(Number(v) === 99)}</td></tr>`;
+    }).join('') + `</tbody></table>`;
+
+  // Q3 - SRQ-20
+  const srqHtml = `<table class="tbl"><thead><tr><th>Item (últimos 30 dias)</th><th>Sim (1)</th><th>Não (0)</th><th>PNR</th></tr></thead><tbody>` +
+    cfg.srqItens.map(function (item) {
+      const v = resp['SRQ_' + item.num];
+      return `<tr><td><strong>${item.num}.</strong> ${escaparHtml(item.texto)}</td><td class="c">${marcarBox(v !== undefined && Number(v) === 1)}</td><td class="c">${marcarBox(v !== undefined && Number(v) === 0)}</td><td class="c">${marcarBox(Number(v) === 99)}</td></tr>`;
+    }).join('') + `</tbody></table>`;
+
+  // Quadro Uso Exclusivo do Pesquisador
+  const encTipos = ['Não foi necessário', 'UBS', 'CAPS', 'CVV', 'Outro'];
+  const quadroPesquisador = `
+    <div class="quadro-pesquisador">
+      <h3>USO EXCLUSIVO DO PESQUISADOR</h3>
+      <div class="grid-escores">
+        <div><strong>MOS – Apoio Material (0–16):</strong> ${esc.MOS_material_escore ?? '—'} (${esc.MOS_material_class || '—'})</div>
+        <div><strong>MOS – Apoio Afetivo (0–12):</strong> ${esc.MOS_afetivo_escore ?? '—'} (${esc.MOS_afetivo_class || '—'})</div>
+        <div><strong>MOS – Emocional/Info (0–32):</strong> ${esc.MOS_emocional_info_escore ?? '—'} (${esc.MOS_emocional_info_class || '—'})</div>
+        <div><strong>MOS – Interação Social (0–16):</strong> ${esc.MOS_interacao_escore ?? '—'} (${esc.MOS_interacao_class || '—'})</div>
+        <div><strong>MOS – Escore Geral (0–100):</strong> ${esc.MOS_geral_escore ?? '—'}</div>
+        <div><strong>SRQ-20 Total (0–20):</strong> ${esc.SRQ_escore_total ?? '—'} | <strong>Rastreamento positivo:</strong> ${esc.SRQ_rastreamento_positivo || '—'}</div>
+        <div><strong>Item 17 positivo (alerta):</strong> ${esc.SRQ_item17_alerta || '—'}</div>
+      </div>
+      <div style="margin-top:8px">
+        <strong>Encaminhamento realizado:</strong>
+        ${encTipos.map(t => `<span class="opt">${marcarBox(p.encaminhamento_tipo === t)} ${t}${t === 'Outro' && p.encaminhamento_outro ? ': <u>' + escaparHtml(p.encaminhamento_outro) + '</u>' : ''}</span>`).join('')}
+      </div>
+      <div style="margin-top:8px">
+        <strong>Observações:</strong> ${p.observacoes_pesquisador ? escaparHtml(p.observacoes_pesquisador) : '________________________________________________'}
+      </div>
+    </div>
+  `;
+
+  return `
+    <article class="folha">
+      <header class="folha-head">
+        <div>
+          <div class="inst">${escaparHtml(cfg.instituicao)}</div>
+          <div class="tit">${escaparHtml(cfg.titulo)}</div>
+        </div>
+        <div class="cod-box"><span>CÓDIGO</span><strong>${escaparHtml(p.codigo)}</strong></div>
+      </header>
+      <div class="meta-bar">
+        <span><strong>Data:</strong> ${escaparHtml(p.data_aplicacao || '—')}</span>
+        <span><strong>Forma:</strong> ${escaparHtml(p.forma_aplicacao || '—')}</span>
+        <span><strong>Situação:</strong> ${escaparHtml(p.situacao)}</span>
+      </div>
+      <h2>Questionário 1 – Caracterização</h2>
+      ${q1Html}
+      <h2>Questionário 2 – Escala de Apoio Social do MOS (MOS-SSS)</h2>
+      ${mosHtml}
+      <h2>Questionário 3 – Self-Reporting Questionnaire (SRQ-20)</h2>
+      ${srqHtml}
+      ${quadroPesquisador}
+    </article>
+  `;
+}
+
+function abrirDocumentoFolhas(participantes, tituloJanela) {
+  if (!participantes || participantes.length === 0) {
+    alert('Não há participantes válidos para gerar as folhas de aplicação.');
+    return;
+  }
+
+  const folhasHtml = participantes.map(gerarHtmlFolhaParticipante).join('');
+  const docHtml = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escaparHtml(tituloJanela)}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; color: #111; margin: 0; padding: 16px; background: #eee; }
+    .toolbar { max-width: 820px; margin: 0 auto 14px; display: flex; justify-content: space-between; align-items: center; background: #1F2A2E; color: #fff; padding: 12px 16px; border-radius: 10px; }
+    .toolbar button { background: #F2B95A; color: #111; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .folha { max-width: 820px; margin: 0 auto 24px; background: #fff; padding: 24px 28px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); page-break-after: always; break-after: page; }
+    .folha:last-child { page-break-after: auto; break-after: auto; }
+    .folha-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #1F5F5B; padding-bottom: 10px; }
+    .inst { font-size: 9pt; font-weight: bold; color: #1F5F5B; text-transform: uppercase; }
+    .tit { font-size: 11pt; font-weight: bold; margin-top: 4px; }
+    .cod-box { border: 2px solid #1F5F5B; border-radius: 6px; padding: 6px 12px; text-align: center; min-width: 90px; }
+    .cod-box span { display: block; font-size: 7.5pt; color: #555; }
+    .cod-box strong { font-size: 15pt; color: #1F2A2E; }
+    .meta-bar { display: flex; flex-wrap: wrap; gap: 18px; background: #F7F5F0; padding: 8px 12px; border-radius: 6px; margin: 10px 0 14px; font-size: 9.5pt; }
+    h2 { font-size: 11.5pt; color: #1F5F5B; border-bottom: 1px solid #D6D0C2; padding-bottom: 3px; margin: 16px 0 8px; }
+    .q-item { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dotted #E3DED2; break-inside: avoid; }
+    .q-tit { font-weight: bold; margin-bottom: 4px; font-size: 10pt; }
+    .opts { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+    .opt { display: inline-flex; align-items: center; gap: 5px; font-size: 9.5pt; }
+    .box { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border: 1.5px solid #333; font-size: 9pt; font-weight: bold; line-height: 1; }
+    .box.marcada { background: #1F5F5B; color: #fff; border-color: #1F5F5B; }
+    .txt-livre { padding: 6px 8px; background: #F7F5F0; border-radius: 4px; margin: 4px 0; font-style: italic; }
+    .tbl { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9pt; }
+    .tbl th, .tbl td { border: 1px solid #C9C3B5; padding: 4px 6px; text-align: left; }
+    .tbl th { background: #EEEAE0; text-align: center; }
+    .tbl th:first-child { text-align: left; }
+    .tbl td.c { text-align: center; width: 68px; }
+    .quadro-pesquisador { margin-top: 14px; border: 2px solid #1F2A2E; border-radius: 6px; padding: 10px 14px; background: #F7F5F0; break-inside: avoid; font-size: 9.5pt; }
+    .quadro-pesquisador h3 { margin: 0 0 8px; font-size: 10pt; color: #1F2A2E; }
+    .grid-escores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .folha { box-shadow: none; margin: 0; padding: 10mm; max-width: none; border-radius: 0; }
+      .box.marcada { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style></head><body>
+  <div class="toolbar">
+    <span><strong>${escaparHtml(tituloJanela)}</strong> (${participantes.length} folha(s))</span>
+    <button onclick="window.print()">Imprimir / Salvar em PDF</button>
+  </div>
+  ${folhasHtml}
+  </body></html>`;
+
+  const janela = window.open('', '_blank', 'width=960,height=900');
+  if (janela) {
+    janela.document.write(docHtml);
+    janela.document.close();
+    janela.focus();
+  } else {
+    baixarArquivo(docHtml, 'folhas_aplicacao_pesquisa.html', 'text/html;charset=utf-8');
+  }
+}
+
+function exportarTodasFolhasAplicacao() {
+  const validos = estadoApp.dadosPainel
+    .filter(p => !p.modo_teste && p.situacao !== 'PRE_CADASTRADO' && p.situacao !== 'RETIRADO')
+    .sort((a, b) => String(a.codigo).localeCompare(String(b.codigo)));
+  abrirDocumentoFolhas(validos, 'Folhas de Aplicação – Pesquisa Caminho da Luz');
+}
+
+function exportarFolhaIndividual(codigo) {
+  const p = estadoApp.dadosPainel.find(x => x.codigo === codigo);
+  if (!p) return;
+  abrirDocumentoFolhas([p], `Folha de Aplicação – ${p.codigo}`);
+}
+
 function escaparHtml(str) {
   return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
