@@ -1,4 +1,4 @@
-const CACHE_NAME = 'caminho-da-luz-v1';
+const CACHE_NAME = 'caminho-da-luz-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -31,14 +31,23 @@ self.addEventListener('activate', function (event) {
   self.clients.claim();
 });
 
+// Network-First: busca sempre a versão mais nova quando online; usa cache se offline
 self.addEventListener('fetch', function (event) {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then(function (cached) {
-      return cached || fetch(event.request);
-    })
+    fetch(event.request)
+      .then(function (response) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then(function (cache) {
+          cache.put(event.request, copy);
+        });
+        return response;
+      })
+      .catch(function () {
+        return caches.match(event.request);
+      })
   );
 });
